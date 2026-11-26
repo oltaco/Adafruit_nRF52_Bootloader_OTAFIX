@@ -32,6 +32,10 @@
 
 #include "boards.h"
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+#endif
+
 #ifdef NRF_USBD
 #include "tusb.h"
 #endif
@@ -125,6 +129,10 @@ static void wait_for_events(void)
     // Event received. Process it from the scheduler.
     app_sched_execute();
 
+#ifdef ETHERNET_DFU
+    eth_dfu_task();
+#endif
+
 #ifdef NRF_USBD
     // skip if usb is not inited ( e.g OTA / finializing sd/bootloader )
     if ( tusb_inited() )
@@ -209,6 +217,13 @@ void bootloader_dfu_update_process(dfu_update_status_t update_status)
 
   bootloader_util_settings_get(&p_bootloader_settings);
 
+#ifdef ETHERNET_DFU
+  // The network parameters are in the settings page only while an update over
+  // Ethernet has the application erased (DFU_BANK_0_ERASED below). Every other
+  // save, like the one that marks the new application valid, removes them.
+  memset(&settings.eth, 0, sizeof(settings.eth));
+#endif
+
   if (update_status.status_code == DFU_UPDATE_APP_COMPLETE)
   {
     settings.bank_0_crc  = update_status.app_crc;
@@ -291,6 +306,14 @@ void bootloader_dfu_update_process(dfu_update_status_t update_status)
     settings.bank_0_size = 0;
     settings.bank_0      = BANK_INVALID_APP;
     settings.bank_1      = p_bootloader_settings->bank_1;
+
+#ifdef ETHERNET_DFU
+    // Over Ethernet this is also reported before the erase (dfu_single_bank.c),
+    // so that a power loss while erasing comes back into Ethernet DFU: the
+    // page is then already as it should be, don't write it a second time.
+    eth_dfu_params_backup(&settings.eth);
+    if (eth_dfu_active() && memcmp(&settings, p_bootloader_settings, sizeof(settings)) == 0) return;
+#endif
 
     bootloader_settings_save(&settings);
   }

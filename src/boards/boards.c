@@ -50,6 +50,10 @@ void SysTick_Handler(void) {
   led_tick();
 }
 
+uint32_t board_millis(void) {
+  return _systick_count;
+}
+
 void button_init(uint32_t pin) {
   if (BUTTON_PULL == NRF_GPIO_PIN_PULLDOWN) {
     nrf_gpio_cfg_sense_input(pin, BUTTON_PULL, NRF_GPIO_PIN_SENSE_HIGH);
@@ -168,6 +172,11 @@ void board_teardown(void) {
   // make sure all pins are back in reset state
   // NUMBER_OF_PINS is defined in nrf_gpio.h
   for (int i = 0; i < NUMBER_OF_PINS; ++i) {
+#ifdef ETH_PIN_POWER_EN
+    // Ethernet DFU boards: the WisBlock slot stays powered across the jump to
+    // the application (see board_init2() in eth_dfu.c), the pin is never floated
+    if (i == ETH_PIN_POWER_EN) continue;
+#endif
     nrf_gpio_cfg_default(i);
   }
 

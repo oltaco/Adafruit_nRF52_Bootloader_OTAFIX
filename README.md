@@ -123,6 +123,14 @@ make BOARD=<board> all
 
 ---
 
+## Firmware update over Ethernet (RAK4631 + RAK13800)
+
+The `wiscore_rak4631_ethernet_board` bootloader can also update the application firmware over a RAK13800 (W5100S) Ethernet module, from a browser or with `tools/eth_dfu_upload.py`. It has only been tested on a RAK4631 + RAK13800 + RAK19018 on a RAK19007; on a board without a RAK13800 the only difference from `wiscore_rak4631_board` is that the WisBlock slot power (3V3_S) stays on in the bootloader.
+
+See [docs/ethernet-dfu.md](docs/ethernet-dfu.md) for how it works, how it recovers from an interrupted update, PoE and battery notes, and its limitations.
+
+---
+
 ## Troubleshooting
 
 ### Device does not appear as a USB drive or serial port

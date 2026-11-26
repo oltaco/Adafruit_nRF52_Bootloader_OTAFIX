@@ -25,6 +25,10 @@
 
 #include <stdint.h>
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+#endif
+
 #define BOOTLOADER_DFU_START 0xB1
 
 #define BOOTLOADER_SVC_APP_DATA_PTR_GET 0x02
@@ -52,6 +56,9 @@ typedef struct
     uint32_t bl_image_size;   /**< Size of Bootloader image in bank0 if bank_0 code is BANK_VALID_SD. */
     uint32_t app_image_size;  /**< Size of Application image in bank0 if bank_0 code is BANK_VALID_SD. */
     uint32_t sd_image_start;  /**< Location in flash where SoftDevice image is stored for SoftDevice update. */
+#ifdef ETHERNET_DFU
+    eth_dfu_saved_t eth;      /**< Network parameters of an update over Ethernet, while it has bank 0 erased. Appended: the fields above stay where they were. */
+#endif
 } bootloader_settings_t;
 
 #endif // BOOTLOADER_TYPES_H__ 

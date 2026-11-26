@@ -21,6 +21,10 @@
 #include "app_scheduler.h"
 #include "boards.h"
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+#endif
+
 #define MAX_BUFFERS          4u                                                      /**< Maximum number of buffers that can be received queued without being consumed. */
 
 /**
@@ -219,6 +223,12 @@ static void process_dfu_packet(void * p_event_data, uint16_t event_size)
                         packet->params.start_packet =
                             (dfu_start_packet_t*)packet->params.data_packet.p_data_packet;
                         retval = dfu_start_pkt_handle(packet);
+#ifdef ETHERNET_DFU
+                        // Refused (e.g. not an application image): close the connection
+                        // first, so the host fails at once instead of waiting for a device
+                        // that is resetting (the error check below).
+                        if (retval != NRF_SUCCESS) eth_dfu_teardown();
+#endif
                         APP_ERROR_CHECK(retval);
                         break;
 

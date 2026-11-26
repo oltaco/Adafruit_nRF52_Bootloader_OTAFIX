@@ -139,6 +139,16 @@ C_SRC += \
 # all files in boards
 C_SRC += src/boards/boards.c
 
+# Firmware update over Ethernet (W5100S), enabled by board.mk
+ifeq ($(ETHERNET_DFU), 1)
+  C_SRC += src/eth_dfu.c
+  CFLAGS += -DETHERNET_DFU
+  # WebSocket support (browser uploads) is built by default; =0 leaves it out
+  ifeq ($(ETHERNET_DFU_WEBSOCKET), 0)
+    CFLAGS += -DETHERNET_DFU_NO_WEBSOCKET
+  endif
+endif
+
 # nrfx
 C_SRC += $(NRFX_PATH)/drivers/src/nrfx_power.c
 C_SRC += $(NRFX_PATH)/drivers/src/nrfx_nvmc.c

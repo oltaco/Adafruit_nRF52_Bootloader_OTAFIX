@@ -32,7 +32,12 @@ MEMORY
   
   /** Location of non initialized RAM. Non initialized RAM is used for exchanging bond information
    *  from application to bootloader when using buttonless DFU OTA. */
-  NOINIT (rwx) :  ORIGIN = 0x20007F80, LENGTH = 0x80
+  NOINIT (rwx) :  ORIGIN = 0x20007F80, LENGTH = 0x40
+
+  /* Network parameters left by the application for firmware update over Ethernet
+   * (ETH_DFU_PARAMS_ADDR in src/eth_dfu.h, 28 bytes), no init. Only used by boards
+   * built with ETHERNET_DFU. */
+  ETH_PARAMS (rwx) :  ORIGIN = 0x20007FC0, LENGTH = 0x20
   
   
   
@@ -91,6 +96,11 @@ SECTIONS
   {
 
   } > NOINIT
+
+  .eth_params(NOLOAD) :
+  {
+
+  } > ETH_PARAMS
 
   /* other placements follow here... */
 }
