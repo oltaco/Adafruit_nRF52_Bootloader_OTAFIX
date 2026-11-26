@@ -106,6 +106,23 @@ If you have somehow managed to accidentally flash an incorrect bootloader to you
 
 ---
 
+## Building
+
+Requirements: [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-none-eabi-gcc`) on your `PATH`, Python 3 and `make`.
+
+```
+git clone --recurse-submodules https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX.git
+cd Adafruit_nRF52_Bootloader_OTAFIX
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+make BOARD=<board> all
+```
+
+`<board>` is a folder name from `src/boards`, e.g. `wiscore_rak4631_board`. The UF2, hex and zip files are written to `_build/build-<board>/`.
+
+---
+
 ## Troubleshooting
 
 ### Device does not appear as a USB drive or serial port
