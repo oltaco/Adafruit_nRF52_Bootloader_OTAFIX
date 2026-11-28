@@ -77,6 +77,7 @@
 
 void board_init(void);
 void board_teardown(void);
+uint32_t board_millis(void); // milliseconds since board_init()
 
 //--------------------------------------------------------------------+
 // LED

@@ -38,6 +38,9 @@ uint32_t bootloader_init(void);
  */
 bool bootloader_app_is_valid(void);
 
+/**@brief Set once the serial DFU transport has processed a packet (see bootloader.c). */
+extern volatile bool dfu_startup_packet_received;
+
 /**@brief Function for starting the Device Firmware Update.
  * 
  * @retval     NRF_SUCCESS If new application image was successfully transferred.

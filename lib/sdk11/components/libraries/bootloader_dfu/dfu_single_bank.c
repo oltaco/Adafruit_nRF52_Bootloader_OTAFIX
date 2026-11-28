@@ -27,6 +27,10 @@
 
 #include "boards.h"
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+#endif
+
 static dfu_state_t                  m_dfu_state;                /**< Current DFU state. */
 static uint32_t                     m_image_size;               /**< Size of the image that will be transmitted. */
 
@@ -86,6 +90,8 @@ static void pstorage_callback_handler(pstorage_handle_t * p_handle,
     APP_ERROR_CHECK(result);
 }
 
+static void dfu_cleared_func_app(void);
+
 /**@brief   Function for preparing flash before receiving image.
  *
  * @details For lazy erase mode (OTA), this sets up the tracking array and erases
@@ -117,6 +123,13 @@ static void dfu_prepare_func_app_erase(uint32_t image_size)
     else
     {
         uint32_t const page_count = NRFX_CEIL_DIV(m_image_size, CODE_PAGE_SIZE);
+
+#ifdef ETHERNET_DFU
+        // Over Ethernet, mark the application invalid and store the network
+        // parameters before erasing rather than after: if power is lost during
+        // the erase, the bootloader comes back into Ethernet DFU.
+        if ( eth_dfu_active() ) dfu_cleared_func_app();
+#endif
 
         for ( uint32_t i = 0; i < page_count; i++ )
         {
@@ -293,6 +306,16 @@ uint32_t dfu_start_pkt_handle(dfu_update_packet_t * p_packet)
         // App update is only supported independently.
         return NRF_ERROR_NOT_SUPPORTED;
     }
+
+#ifdef ETHERNET_DFU
+    // Over the network only the application can be replaced. A bad SoftDevice
+    // or bootloader can't be recovered from remotely, and anyone who can reach
+    // the port could send one. Refused here, before anything is erased.
+    if (eth_dfu_active() && m_start_packet.dfu_update_mode != DFU_UPDATE_APP)
+    {
+        return NRF_ERROR_NOT_SUPPORTED;
+    }
+#endif
 
     if (!(IS_WORD_SIZED(m_start_packet.sd_image_size) &&
           IS_WORD_SIZED(m_start_packet.bl_image_size) &&

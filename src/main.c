@@ -73,6 +73,12 @@
 #include "nrf_usbd.h"
 #include "tusb.h"
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+// Leave Ethernet DFU (back to the app, or BLE OTA if none) if nobody connects
+#define ETH_DFU_TIMEOUT_MS    (5 * 60 * 1000)
+#endif
+
 void usb_init(bool cdc_only);
 void usb_teardown(void);
 
@@ -234,11 +240,20 @@ static void check_dfu_mode(void) {
   bool const uf2_dfu         = (gpregret == DFU_MAGIC_UF2_RESET);
   bool const dfu_skip        = (gpregret == DFU_MAGIC_SKIP);
 
+#ifdef ETHERNET_DFU
+  // Ethernet DFU requested by the application (with its network config in no-init RAM)
+  bool const eth_request = (gpregret == DFU_MAGIC_ETH_RESET);
+  bool eth_dfu = eth_request && eth_dfu_params_valid();
+  if (eth_request) NRF_POWER->GPREGRET = 0;
+#else
+  bool const eth_dfu = false;
+#endif
+
   bool const reason_reset_pin = (NRF_POWER->RESETREAS & POWER_RESETREAS_RESETPIN_Msk) ? true : false;
   bool const double_reset = ((*dbl_reset_mem) == DFU_DBL_RESET_MAGIC) && reason_reset_pin;
 
   // start either serial, uf2 or ble
-  bool dfu_start = _ota_dfu || serial_only_dfu || uf2_dfu ||
+  bool dfu_start = _ota_dfu || serial_only_dfu || uf2_dfu || eth_dfu ||
                    (((*dbl_reset_mem) == DFU_DBL_RESET_MAGIC) && reason_reset_pin);
 
   // Clear GPREGRET if it is our values
@@ -294,12 +309,43 @@ static void check_dfu_mode(void) {
     (*dbl_reset_mem) = 0;
   }
 
-  if ((dfu_start || !valid_app) && !serial_only_dfu && !uf2_dfu && !double_reset) {
+#ifdef ETHERNET_DFU
+  // An interrupted Ethernet update left no valid app: go back to Ethernet DFU,
+  // with the network config from RAM or, after a power loss, from the copy
+  // saved in the bootloader settings page before the erase
+  if (!valid_app && !dfu_start && !double_reset && eth_dfu_params_restore()) eth_dfu = true;
+#endif
+
+  if ((dfu_start || !valid_app) && !serial_only_dfu && !uf2_dfu && !double_reset && !eth_dfu) {
     _ota_dfu = true; // set default to OTA only when no explicit UF2/serial/dbl-reset
   }
 
   // Enter DFU mode accordingly to input
   if (dfu_start || !valid_app) {
+#ifdef ETHERNET_DFU
+    if (eth_dfu) {
+      _ota_dfu = false; // serial transport: flash is written without the SoftDevice
+      led_state(STATE_USB_UNMOUNTED);
+      bool const eth_ok = eth_dfu_init();
+      if (eth_ok) {
+        bootloader_dfu_start(false, ETH_DFU_TIMEOUT_MS, false);
+        eth_dfu_teardown();
+        // Timed out with no app to go back to (interrupted update): keep the
+        // params and come back into Ethernet DFU rather than BLE OTA, so the
+        // device stays reachable the way the update was started. Double reset
+        // still gets to UF2.
+        if (!bootloader_app_is_valid() && !bootloader_dfu_sd_in_progress()) NVIC_SystemReset();
+      }
+      // Done, timed out or no Ethernet chip: don't come back here on the next
+      // reset. (The copy in the settings page needs no clearing: it is only
+      // there while there is no valid app, see bootloader_dfu_update_process().)
+      eth_dfu_params_clear();
+      if (eth_ok || valid_app) return;
+      // No Ethernet and no app: fall back to BLE OTA. A saved copy of the
+      // params stays, so every later boot tries Ethernet first.
+      _ota_dfu = true;
+    }
+#endif
     if (_ota_dfu) {
       #ifdef DISPLAY_PIN_SCK
         board_display_init();

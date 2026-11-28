@@ -51,6 +51,11 @@ SECTIONS
     .text :
     {
         KEEP(*(.isr_vector))
+        /* src/eth_dfu.c: string the application looks for. Right after the vector
+         * table so it is at the start of the bootloader, which any bootloader written
+         * later overwrites; a copy left near the end of a bigger, replaced bootloader
+         * would otherwise still be found. */
+        KEEP(*(.eth_dfu_marker))
         *(.text*)
 
         KEEP(*(.init))

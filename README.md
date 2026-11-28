@@ -106,6 +106,31 @@ If you have somehow managed to accidentally flash an incorrect bootloader to you
 
 ---
 
+## Building
+
+Requirements: [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-none-eabi-gcc`) on your `PATH`, Python 3 and `make`.
+
+```
+git clone --recurse-submodules https://github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX.git
+cd Adafruit_nRF52_Bootloader_OTAFIX
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+make BOARD=<board> all
+```
+
+`<board>` is a folder name from `src/boards`, e.g. `wiscore_rak4631_board`. The UF2, hex and zip files are written to `_build/build-<board>/`.
+
+---
+
+## Firmware update over Ethernet (RAK4631 + RAK13800)
+
+The `wiscore_rak4631_ethernet_board` bootloader can also update the application firmware over a RAK13800 (W5100S) Ethernet module, from a browser or with `tools/eth_dfu_upload.py`. It has only been tested on a RAK4631 + RAK13800 + RAK19018 on a RAK19007; on a board without a RAK13800 the only difference from `wiscore_rak4631_board` is that the WisBlock slot power (3V3_S) stays on in the bootloader.
+
+See [docs/ethernet-dfu.md](docs/ethernet-dfu.md) for how it works, how it recovers from an interrupted update, PoE and battery notes, and its limitations.
+
+---
+
 ## Troubleshooting
 
 ### Device does not appear as a USB drive or serial port

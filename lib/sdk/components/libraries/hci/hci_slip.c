@@ -49,6 +49,10 @@
 #include "tusb.h"
 #endif
 
+#ifdef ETHERNET_DFU
+#include "eth_dfu.h"
+#endif
+
 #define APP_SLIP_END        0xC0                            /**< SLIP code for identifying the beginning and end of a packet frame.. */
 #define APP_SLIP_ESC        0xDB                            /**< SLIP escape code. This code is used to specify that the following character is specially encoded. */
 #define APP_SLIP_ESC_END    0xDC                            /**< SLIP special code. When this code follows 0xDB, this character is interpreted as payload data 0xC0.. */
@@ -126,6 +130,9 @@ uint32_t (*send_tx_byte) (void) = send_tx_byte_default;
 
 static uint32_t serial_put(char ch)
 {
+#ifdef ETHERNET_DFU
+  if (eth_dfu_active()) return eth_dfu_put((uint8_t) ch);
+#endif
   return tud_cdc_write_char(ch) ? NRF_SUCCESS : NRF_ERROR_NO_MEM;
 }
 
@@ -357,6 +364,19 @@ static uint32_t slip_uart_open(void)
   m_current_state = SLIP_READY;
   return NRF_SUCCESS;
 }
+
+#ifdef ETHERNET_DFU
+// Feed bytes from the Ethernet transport; returns how many were consumed
+uint16_t hci_slip_rx_feed(uint8_t const *buf, uint16_t len)
+{
+  uint16_t i = 0;
+  while ( i < len && !rx_buffer_overflowed() )
+  {
+    handle_rx_byte(buf[i++]);
+  }
+  return i;
+}
+#endif
 
 void tud_cdc_rx_cb(uint8_t port)
 {

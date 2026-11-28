@@ -550,6 +550,17 @@ void slip_event_handle(hci_slip_evt_t event)
             break;
 
         case HCI_SLIP_RX_OVERFLOW:
+#ifdef ETHERNET_DFU
+            // An oversized frame (garbage from the network) overflowed the packet buffer
+            // itself: drop it and keep the buffer. The ack buffer below is only left again
+            // when a short frame arrives, which the DFU host never sends.
+            if (event.packet != NULL && event.packet == mp_slip_used_rx_buffer)
+            {
+                err_code = hci_slip_rx_buffer_register(mp_slip_used_rx_buffer, HCI_RX_BUF_SIZE);
+                APP_ERROR_CHECK(err_code);
+                break;
+            }
+#endif
             err_code = hci_slip_rx_buffer_register(m_rx_ack_buffer, ACK_BUF_SIZE);
             APP_ERROR_CHECK(err_code);
             break;
