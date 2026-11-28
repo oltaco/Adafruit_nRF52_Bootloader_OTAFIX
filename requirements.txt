@@ -1,0 +1,3 @@
+# Python packages needed to build the bootloader (make all)
+intelhex==2.3.0                   # tools/hexmerge.py: merge the bootloader with the MBR / SoftDevice
+adafruit-nrfutil==0.5.3.post16    # create the DFU .zip package

@@ -68,6 +68,7 @@ Makefile.user
 
 # Python virtual environments
 venv/
+.venv/
 .python-version
 lib/python3.13/
 lib64
